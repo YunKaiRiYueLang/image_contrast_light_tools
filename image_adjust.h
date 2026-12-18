@@ -16,3 +16,7 @@ cv::Mat ContrastLimitedAdaptiveHistogramEqualization(const cv::Mat& source, doub
 
 // Applies percentile-clipped min-max contrast stretching to [0, 255] using cv::calcHist and cv::LUT.
 cv::Mat ContrastStretchPercentile(const cv::Mat& source, double low_pct, double high_pct);
+
+// Applies unsharp masking: dst = src + amount * (src - GaussianBlur(src, sigma = radius)),
+// ignoring detail whose absolute value is below threshold (on the Y channel for color images).
+cv::Mat UnsharpMask(const cv::Mat& source, double radius, double amount, double threshold);

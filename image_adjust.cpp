@@ -259,3 +259,86 @@ cv::Mat ContrastLimitedAdaptiveHistogramEqualization(const cv::Mat& source, doub
 
     return result;
 }
+
+static cv::Mat UnsharpMaskChannel(const cv::Mat& channel, double sigma, double amount, double threshold)
+{
+    cv::Mat float_channel;
+    channel.convertTo(float_channel, CV_32F);
+
+    cv::Mat blurred;
+    cv::GaussianBlur(float_channel, blurred, cv::Size(0, 0), sigma);
+
+    cv::Mat detail;
+    cv::subtract(float_channel, blurred, detail);
+
+    if (threshold > 0.0)
+    {
+        cv::Mat abs_detail;
+        cv::absdiff(float_channel, blurred, abs_detail);
+        cv::Mat mask = abs_detail > threshold;
+        mask.convertTo(mask, CV_32F, 1.0 / 255.0);
+        cv::multiply(detail, mask, detail);
+    }
+
+    cv::Mat result_float;
+    cv::scaleAdd(detail, amount, float_channel, result_float);
+
+    cv::Mat result;
+    result_float.convertTo(result, CV_8U);
+    return result;
+}
+
+cv::Mat UnsharpMask(const cv::Mat& source, double radius, double amount, double threshold)
+{
+    if (source.empty() || radius <= 0.0 || amount < 0.0 || threshold < 0.0)
+        return cv::Mat();
+
+    cv::Mat image = source;
+    if (image.depth() == CV_16U)
+        image.convertTo(image, CV_8U, 1.0 / 256.0);
+    else if (image.depth() == CV_32F)
+        image.convertTo(image, CV_8U, 255.0);
+    else if (image.depth() != CV_8U)
+        image.convertTo(image, CV_8U);
+
+    if (image.channels() == 1)
+        return UnsharpMaskChannel(image, radius, amount, threshold);
+
+    if (image.channels() != 3 && image.channels() != 4)
+        return cv::Mat();
+
+    cv::Mat bgr;
+    cv::Mat alpha;
+    if (image.channels() == 4)
+    {
+        cv::cvtColor(image, bgr, cv::COLOR_BGRA2BGR);
+        std::vector<cv::Mat> bgra;
+        cv::split(image, bgra);
+        alpha = bgra[3];
+    }
+    else
+    {
+        bgr = image;
+    }
+
+    cv::Mat ycrcb;
+    cv::cvtColor(bgr, ycrcb, cv::COLOR_BGR2YCrCb);
+
+    std::vector<cv::Mat> channels;
+    cv::split(ycrcb, channels);
+    channels[0] = UnsharpMaskChannel(channels[0], radius, amount, threshold);
+    cv::merge(channels, ycrcb);
+
+    cv::Mat result;
+    cv::cvtColor(ycrcb, result, cv::COLOR_YCrCb2BGR);
+
+    if (!alpha.empty())
+    {
+        std::vector<cv::Mat> bgrChannels;
+        cv::split(result, bgrChannels);
+        bgrChannels.push_back(alpha);
+        cv::merge(bgrChannels, result);
+    }
+
+    return result;
+}

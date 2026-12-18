@@ -206,6 +206,7 @@ int main(int, char**)
     bool show_histogram_equalization = false;
     bool show_clahe = false;
     bool show_contrast_stretching = false;
+    bool show_unsharp_mask = false;
     bool show_algorithm_info = false;
     bool show_dll_test = false;
     bool run_dll_test = false;
@@ -223,6 +224,9 @@ int main(int, char**)
     int clahe_tile_grid_size = 8;
     float stretch_low_percent = 1.0f;
     float stretch_high_percent = 99.0f;
+    float usm_radius = 1.0f;
+    float usm_amount = 1.0f;
+    float usm_threshold = 0.0f;
 
     cv::Mat source_image;
     cv::Mat displayed_image;
@@ -314,6 +318,12 @@ int main(int, char**)
                     if (!stretched.empty())
                         adjusted = stretched;
                 }
+                if (show_unsharp_mask)
+                {
+                    const cv::Mat sharpened = UnsharpMask(adjusted, usm_radius, usm_amount, usm_threshold);
+                    if (!sharpened.empty())
+                        adjusted = sharpened;
+                }
                 GLuint texture = 0;
                 int width = 0;
                 int height = 0;
@@ -376,6 +386,10 @@ int main(int, char**)
                     show_contrast_stretching = false;
                     stretch_low_percent = 1.0f;
                     stretch_high_percent = 99.0f;
+                    show_unsharp_mask = false;
+                    usm_radius = 1.0f;
+                    usm_amount = 1.0f;
+                    usm_threshold = 0.0f;
 
                     image_dirty = true;
                 }
@@ -400,6 +414,12 @@ int main(int, char**)
                     if (ImGui::MenuItem("CLAHE", nullptr, &show_clahe))
                         image_dirty = true;
                     if (ImGui::MenuItem("Contrast Stretching", nullptr, &show_contrast_stretching))
+                        image_dirty = true;
+                    ImGui::EndMenu();
+                }
+                if (ImGui::BeginMenu("Detail Adjustment"))
+                {
+                    if (ImGui::MenuItem("Unsharp Mask (USM)", nullptr, &show_unsharp_mask))
                         image_dirty = true;
                     ImGui::EndMenu();
                 }
@@ -546,6 +566,24 @@ int main(int, char**)
             }
             ImGui::End();
             if (!show_contrast_stretching)
+                image_dirty = true;
+        }
+
+        // Unsharp mask window
+        if (show_unsharp_mask)
+        {
+            if (ImGui::Begin("Unsharp Mask (USM)", &show_unsharp_mask, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                if (ImGui::SliderFloat("Radius", &usm_radius, 0.1f, 20.0f, "%.1f"))
+                    image_dirty = true;
+                if (ImGui::SliderFloat("Amount", &usm_amount, 0.0f, 5.0f, "%.2f"))
+                    image_dirty = true;
+                if (ImGui::SliderFloat("Threshold", &usm_threshold, 0.0f, 100.0f, "%.1f"))
+                    image_dirty = true;
+                ImGui::TextDisabled("dst = src + amount * (src - GaussianBlur(src))");
+            }
+            ImGui::End();
+            if (!show_unsharp_mask)
                 image_dirty = true;
         }
 
