@@ -43,7 +43,11 @@ CLAHE
   cv::createCLAHE(Clip Limit, Tile Grid Size) on the Y channel
 
 Contrast Stretching
-  Percentile-clipped min-max stretch to [0, 255] (cv::calcHist + cv::LUT)]]
+  Percentile-clipped min-max stretch to [0, 255] (cv::calcHist + cv::LUT)
+
+Unsharp Mask (USM)
+  dst = src + amount * (src - GaussianBlur(src, sigma = radius))
+  Detail below threshold is ignored (on the Y channel for color images)]]
 
 function get_algo_info()
     local lines = { base_info, "", "Windows DLL test" }
