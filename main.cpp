@@ -206,6 +206,7 @@ int main(int, char**)
     bool show_histogram_equalization = false;
     bool show_clahe = false;
     bool show_contrast_stretching = false;
+    bool show_detail_enhance = false;
     bool show_unsharp_mask = false;
     bool show_algorithm_info = false;
     bool show_dll_test = false;
@@ -224,6 +225,8 @@ int main(int, char**)
     int clahe_tile_grid_size = 8;
     float stretch_low_percent = 1.0f;
     float stretch_high_percent = 99.0f;
+    float detail_enhance_sigma_s = 10.0f;
+    float detail_enhance_sigma_r = 0.15f;
     float usm_radius = 1.0f;
     float usm_amount = 1.0f;
     float usm_threshold = 0.0f;
@@ -318,6 +321,12 @@ int main(int, char**)
                     if (!stretched.empty())
                         adjusted = stretched;
                 }
+                if (show_detail_enhance)
+                {
+                    const cv::Mat enhanced = DetailEnhance(adjusted, detail_enhance_sigma_s, detail_enhance_sigma_r);
+                    if (!enhanced.empty())
+                        adjusted = enhanced;
+                }
                 if (show_unsharp_mask)
                 {
                     const cv::Mat sharpened = UnsharpMask(adjusted, usm_radius, usm_amount, usm_threshold);
@@ -386,6 +395,9 @@ int main(int, char**)
                     show_contrast_stretching = false;
                     stretch_low_percent = 1.0f;
                     stretch_high_percent = 99.0f;
+                    show_detail_enhance = false;
+                    detail_enhance_sigma_s = 10.0f;
+                    detail_enhance_sigma_r = 0.15f;
                     show_unsharp_mask = false;
                     usm_radius = 1.0f;
                     usm_amount = 1.0f;
@@ -419,6 +431,8 @@ int main(int, char**)
                 }
                 if (ImGui::BeginMenu("Detail Adjustment"))
                 {
+                    if (ImGui::MenuItem("Detail Enhance", nullptr, &show_detail_enhance))
+                        image_dirty = true;
                     if (ImGui::MenuItem("Unsharp Mask (USM)", nullptr, &show_unsharp_mask))
                         image_dirty = true;
                     ImGui::EndMenu();
@@ -566,6 +580,22 @@ int main(int, char**)
             }
             ImGui::End();
             if (!show_contrast_stretching)
+                image_dirty = true;
+        }
+
+        // Detail enhance window
+        if (show_detail_enhance)
+        {
+            if (ImGui::Begin("Detail Enhance", &show_detail_enhance, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                if (ImGui::SliderFloat("Sigma S", &detail_enhance_sigma_s, 1.0f, 200.0f, "%.1f"))
+                    image_dirty = true;
+                if (ImGui::SliderFloat("Sigma R", &detail_enhance_sigma_r, 0.01f, 1.0f, "%.2f"))
+                    image_dirty = true;
+                ImGui::TextDisabled("cv::detailEnhance (edge-preserving detail enhancement)");
+            }
+            ImGui::End();
+            if (!show_detail_enhance)
                 image_dirty = true;
         }
 

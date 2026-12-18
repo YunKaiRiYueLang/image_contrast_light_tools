@@ -17,6 +17,7 @@
   - `CLAHE`
   - `Contrast Stretching`
 - `Tool -> Detail Adjustment`：
+  - `Detail Enhance`
   - `Unsharp Mask (USM)`
 - 启动时自动加载可执行文件同目录下的 `lena.png`，缺失则跳过。
 
@@ -29,7 +30,7 @@ graph TD
     subgraph L4["④ 平台与第三方库（外部依赖）"]
         GLFW["GLFW + OpenGL3<br/>窗口 / GL 上下文 / 纹理"]
         IMGUI["Dear ImGui<br/>imgui*.cpp + backends"]
-        OCV["OpenCV 4.12<br/>core / imgproc / imgcodecs"]
+        OCV["OpenCV 4.12<br/>core / imgproc / photo / imgcodecs"]
         WIN["Win32 API<br/>commdlg.h 文件对话框<br/>kernel32 LoadLibraryW / GetProcAddress / FreeLibrary"]
         LUA["Lua 5.4.7<br/>脚本运行时（base / table / string / math）"]
     end
@@ -40,7 +41,7 @@ graph TD
 
     subgraph L2["② 功能服务层（无 ImGui / 无 GL 依赖，可独立复用）"]
         FD["file_dialog.h / .cpp<br/>OpenImageFileDialog<br/>SaveImageFileDialog<br/>GetApplicationDirectory<br/>WidePathToUtf8"]
-        IA["image_adjust.h / .cpp<br/>LinearBrightnessContrast<br/>GammaAdjustment<br/>HistogramEqualization<br/>CLAHE<br/>ContrastStretchPercentile<br/>UnsharpMask"]
+        IA["image_adjust.h / .cpp<br/>LinearBrightnessContrast<br/>GammaAdjustment<br/>HistogramEqualization<br/>CLAHE<br/>ContrastStretchPercentile<br/>DetailEnhance<br/>UnsharpMask"]
         IO["image_io.h / .cpp<br/>SaveImageToFile<br/>ExtensionFromPath<br/>ConvertTo8Bit"]
         LHOST["lua_host.h / .cpp<br/>InitializeLuaHost<br/>LoadAlgorithmInfoScript<br/>GetAlgorithmInfoFromLua<br/>ShutdownLuaHost"]
         LDLL["lua_dll.h / .cpp<br/>RegisterLuaDllApi<br/>dll.load / dll.bind / dll.close"]
@@ -106,6 +107,7 @@ graph LR
     fd_cpp --> win_h["windows.h / commdlg.h"]
     ia_cpp --> ia_h
     ia_cpp --> cv_imgproc["opencv2/imgproc.hpp"]
+    ia_cpp --> cv_photo["opencv2/photo.hpp"]
     io_cpp --> io_h
     io_cpp --> cv_imgcodecs["opencv2/imgcodecs.hpp"]
     main_cpp -.-x fd_cpp
@@ -133,7 +135,8 @@ flowchart TD
     J --> K["HistogramEqualization (可选)"]
     K --> L["CLAHE (可选)"]
     L --> M["ContrastStretchPercentile (可选)"]
-    M --> M2["UnsharpMask (可选)"]
+    M --> DE["DetailEnhance (可选)"]
+    DE --> M2["UnsharpMask (可选)"]
     M2 --> N["CreateTextureFromImage<br/>ConvertToRgba8 → glTexImage2D"]
     N --> O["image_texture (GLuint)"]
     N --> P["displayed_image (当前显示效果)"]
@@ -165,7 +168,7 @@ flowchart TD
 |---|---|---|---|---|
 | `main.cpp` | 编排/表现 | `main()` | 菜单与窗口、滑块状态、纹理生命周期、事件循环时序 | imgui、backends、GLFW、OpenCV |
 | `file_dialog.h/.cpp` | 功能服务 | `OpenImageFileDialog`、`SaveImageFileDialog`、`GetApplicationDirectory`、`WidePathToUtf8` | Win32 原生对话框、宽字符路径转换、exe 目录定位 | `windows.h`、`commdlg.h` |
-| `image_adjust.h/.cpp` | 功能服务 | 6 个 `cv::Mat → cv::Mat` 纯函数 | 全部像素运算（convertTo / pow / equalizeHist / createCLAHE / calcHist+LUT / GaussianBlur） | OpenCV `core`/`imgproc` |
+| `image_adjust.h/.cpp` | 功能服务 | 7 个 `cv::Mat → cv::Mat` 纯函数 | 全部像素运算（convertTo / pow / equalizeHist / createCLAHE / calcHist+LUT / detailEnhance / GaussianBlur） | OpenCV `core`/`imgproc`/`photo` |
 | `image_io.h/.cpp` | 功能服务 | `SaveImageToFile` | 扩展名解析、位深归一、JPEG 去 alpha、imencode 写盘 | OpenCV `imgcodecs`/`imgproc`、`fstream` |
 | `lua_host.h/.cpp` | 功能服务 | `InitializeLuaHost`、`LoadAlgorithmInfoScript`、`GetAlgorithmInfoFromLua`、`CallLuaStringFunction`、`ShutdownLuaHost`、`GetLuaErrorMessage` | Lua 状态生命周期、脚本读取与执行、通用无参字符串函数调用、错误收集；仅开放 base/table/string/math 库；初始化时注册 `dll` API | Lua 5.4.7、`fstream`、`lua_dll` |
 | `lua_dll.h/.cpp` | 功能服务 | `RegisterLuaDllApi`；Lua 侧 `dll.load` / `dll.bind` / `dll.close` | 通用 DLL 加载与按签名分派调用；不包含任何具体 DLL 名、路径或符号 | `windows.h`、Lua 5.4.7 |

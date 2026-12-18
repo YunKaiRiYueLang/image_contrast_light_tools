@@ -45,6 +45,9 @@ CLAHE
 Contrast Stretching
   Percentile-clipped min-max stretch to [0, 255] (cv::calcHist + cv::LUT)
 
+Detail Enhance
+  cv::detailEnhance(Sigma S, Sigma R) edge-preserving detail enhancement
+
 Unsharp Mask (USM)
   dst = src + amount * (src - GaussianBlur(src, sigma = radius))
   Detail below threshold is ignored (on the Y channel for color images)]]

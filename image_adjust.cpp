@@ -1,6 +1,7 @@
 #include "image_adjust.h"
 
 #include <opencv2/imgproc.hpp>
+#include <opencv2/photo.hpp>
 #include <vector>
 
 cv::Mat LinearBrightnessContrast(const cv::Mat& source, double alpha, double beta)
@@ -331,6 +332,61 @@ cv::Mat UnsharpMask(const cv::Mat& source, double radius, double amount, double 
 
     cv::Mat result;
     cv::cvtColor(ycrcb, result, cv::COLOR_YCrCb2BGR);
+
+    if (!alpha.empty())
+    {
+        std::vector<cv::Mat> bgrChannels;
+        cv::split(result, bgrChannels);
+        bgrChannels.push_back(alpha);
+        cv::merge(bgrChannels, result);
+    }
+
+    return result;
+}
+
+cv::Mat DetailEnhance(const cv::Mat& source, double sigma_s, double sigma_r)
+{
+    if (source.empty() || sigma_s <= 0.0 || sigma_s > 200.0 || sigma_r <= 0.0 || sigma_r > 1.0)
+        return cv::Mat();
+
+    cv::Mat image = source;
+    if (image.depth() == CV_16U)
+        image.convertTo(image, CV_8U, 1.0 / 256.0);
+    else if (image.depth() == CV_32F)
+        image.convertTo(image, CV_8U, 255.0);
+    else if (image.depth() != CV_8U)
+        image.convertTo(image, CV_8U);
+
+    if (image.channels() == 1)
+    {
+        cv::Mat bgr;
+        cv::cvtColor(image, bgr, cv::COLOR_GRAY2BGR);
+        cv::Mat enhanced;
+        cv::detailEnhance(bgr, enhanced, static_cast<float>(sigma_s), static_cast<float>(sigma_r));
+        cv::Mat result;
+        cv::cvtColor(enhanced, result, cv::COLOR_BGR2GRAY);
+        return result;
+    }
+
+    if (image.channels() != 3 && image.channels() != 4)
+        return cv::Mat();
+
+    cv::Mat bgr;
+    cv::Mat alpha;
+    if (image.channels() == 4)
+    {
+        cv::cvtColor(image, bgr, cv::COLOR_BGRA2BGR);
+        std::vector<cv::Mat> bgra;
+        cv::split(image, bgra);
+        alpha = bgra[3];
+    }
+    else
+    {
+        bgr = image;
+    }
+
+    cv::Mat result;
+    cv::detailEnhance(bgr, result, static_cast<float>(sigma_s), static_cast<float>(sigma_r));
 
     if (!alpha.empty())
     {

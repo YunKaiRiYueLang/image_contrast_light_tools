@@ -20,3 +20,6 @@ cv::Mat ContrastStretchPercentile(const cv::Mat& source, double low_pct, double 
 // Applies unsharp masking: dst = src + amount * (src - GaussianBlur(src, sigma = radius)),
 // ignoring detail whose absolute value is below threshold (on the Y channel for color images).
 cv::Mat UnsharpMask(const cv::Mat& source, double radius, double amount, double threshold);
+
+// Applies edge-preserving detail enhancement using cv::detailEnhance (on the Lab L channel for color images).
+cv::Mat DetailEnhance(const cv::Mat& source, double sigma_s, double sigma_r);
